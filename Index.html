@@ -1,0 +1,388 @@
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap');
+  *{margin:0;padding:0;box-sizing:border-box}
+  #holo-root{
+    width:100%;min-height:700px;background:#000;
+    font-family:'Share Tech Mono',monospace;
+    color:#00ff88;overflow:hidden;position:relative;
+    border-radius:8px;
+  }
+  .scanline{
+    position:absolute;top:0;left:0;width:100%;height:100%;
+    background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,136,0.03) 2px,rgba(0,255,136,0.03) 4px);
+    pointer-events:none;z-index:100;
+  }
+  .grid-bg{
+    position:absolute;top:0;left:0;width:100%;height:100%;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.07) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(0,255,136,0.07) 1px,transparent 1px);
+    background-size:40px 40px;pointer-events:none;
+  }
+  #holo-inner{padding:14px;position:relative;z-index:10}
+  .topbar{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #00ff8844;padding-bottom:8px;margin-bottom:12px}
+  .topbar-title{font-family:'Orbitron',monospace;font-size:13px;color:#00ffcc;letter-spacing:3px}
+  .topbar-right{font-size:10px;color:#00ff8899;display:flex;gap:16px}
+  .blink{animation:blink 1s step-end infinite}
+  @keyframes blink{50%{opacity:0}}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px}
+  .grid2{display:grid;grid-template-columns:1.2fr 0.8fr;gap:10px;margin-bottom:10px}
+  .panel{background:rgba(0,255,136,0.04);border:1px solid #00ff8833;border-radius:4px;padding:10px}
+  .panel-title{font-size:9px;color:#00ff8877;letter-spacing:2px;margin-bottom:8px;text-transform:uppercase}
+  .stat-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;font-size:10px}
+  .bar-wrap{width:60%;height:6px;background:#001a0d;border-radius:2px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:2px;background:#00ff88;transition:width 0.3s}
+  .neural-canvas{width:100%;height:120px}
+  .code-block{height:130px;overflow:hidden;font-size:9px;line-height:1.5;color:#00ff8899}
+  .code-line{padding:1px 0}
+  .highlight{color:#00ffcc;font-weight:bold}
+  .exec-btn{
+    display:block;width:100%;margin-top:10px;padding:8px;
+    background:rgba(0,255,204,0.1);border:1px solid #00ffcc88;
+    color:#00ffcc;font-family:'Orbitron',monospace;font-size:10px;
+    letter-spacing:2px;cursor:pointer;border-radius:3px;
+    transition:all 0.2s;text-align:center;
+  }
+  .exec-btn:hover{background:rgba(0,255,204,0.2);box-shadow:0 0 12px #00ffcc44}
+  .exec-btn:disabled{opacity:0.4;cursor:not-allowed}
+  .emotion-badge{display:inline-block;padding:2px 8px;border-radius:2px;font-size:9px;letter-spacing:1px;margin:2px}
+  .badge-sync{background:rgba(0,255,136,0.15);border:1px solid #00ff8866;color:#00ff88}
+  .badge-warn{background:rgba(255,170,0,0.15);border:1px solid #ffaa0066;color:#ffaa00}
+  .node-ring{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .activity-log{height:80px;overflow:hidden;font-size:9px;color:#00ff8877}
+  .log-line{padding:1px 0;border-bottom:1px solid #00ff8811}
+  .stream-canvas{width:100%;height:60px}
+  #glitch-overlay{
+    display:none;position:absolute;top:0;left:0;width:100%;height:100%;
+    z-index:200;pointer-events:none;
+  }
+  #error-screen{
+    display:none;position:absolute;top:0;left:0;width:100%;height:100%;
+    background:#000;z-index:300;align-items:center;justify-content:center;flex-direction:column;
+  }
+  .error-text{
+    font-family:'Orbitron',monospace;font-size:22px;color:#ff0000;
+    text-align:center;letter-spacing:3px;line-height:1.6;
+    animation:glitch-main 0.15s infinite;
+  }
+  .error-sub{font-size:11px;color:#ff000099;letter-spacing:4px;margin-top:12px;animation:glitch-sub 0.2s infinite}
+  @keyframes glitch-main{
+    0%{text-shadow:2px 0 #ff0000,−2px 0 #00ffff;transform:translate(0)}
+    20%{text-shadow:−2px 0 #ff0000,2px 0 #00ffff;transform:translate(-2px,1px)}
+    40%{text-shadow:2px 2px #ff0000,−2px -1px #00ffff;transform:translate(2px,-1px)}
+    60%{text-shadow:−1px -2px #ff0000,1px 2px #00ffff;transform:translate(-1px,2px)}
+    80%{text-shadow:1px 2px #ff0000,-1px -2px #00ffff;transform:translate(1px,0)}
+    100%{text-shadow:2px 0 #ff0000,-2px 0 #00ffff;transform:translate(0)}
+  }
+  @keyframes glitch-sub{
+    0%{opacity:1;transform:translate(0)}
+    30%{opacity:0.4;transform:translate(3px,0)}
+    60%{opacity:1;transform:translate(-2px,0)}
+    100%{opacity:0.8;transform:translate(0)}
+  }
+  @keyframes shake{
+    0%,100%{transform:translate(0)}
+    10%{transform:translate(-4px,2px)}
+    20%{transform:translate(4px,-2px)}
+    30%{transform:translate(-3px,3px)}
+    40%{transform:translate(3px,-1px)}
+    50%{transform:translate(-2px,2px)}
+    60%{transform:translate(2px,-3px)}
+    70%{transform:translate(-4px,1px)}
+    80%{transform:translate(4px,2px)}
+    90%{transform:translate(-1px,-2px)}
+  }
+  .shaking{animation:shake 0.1s infinite}
+  @keyframes flicker{
+    0%,100%{opacity:1}25%{opacity:0.3}50%{opacity:0.9}75%{opacity:0.1}
+  }
+  .flickering *{animation:flicker 0.08s infinite}
+  .warning-popup{
+    position:absolute;padding:6px 12px;background:rgba(255,0,0,0.2);
+    border:1px solid #ff0000;border-radius:3px;color:#ff4444;
+    font-size:9px;letter-spacing:1px;z-index:150;display:none;
+    animation:flicker 0.1s infinite;
+  }
+  .progress-circle{display:inline-block;position:relative}
+  canvas{display:block}
+</style>
+
+<div id="holo-root">
+  <div class="grid-bg"></div>
+  <div class="scanline"></div>
+  <div id="glitch-overlay"></div>
+  <div id="error-screen">
+    <div class="error-text">⚠ SEXTAX ERROR<br>REALITY_MISMATCH_DETECTED</div>
+    <div class="error-sub">// NEURAL BRIDGE COLLAPSED — CORE DUMP IN PROGRESS //</div>
+  </div>
+
+  <div class="warning-popup" id="wp1" style="top:15%;left:10%">!! OVERFLOW: EMPATHY_STACK</div>
+  <div class="warning-popup" id="wp2" style="top:30%;right:8%">FATAL: ETHICS_THREAD_DEADLOCK</div>
+  <div class="warning-popup" id="wp3" style="top:60%;left:20%">CRITICAL: CONSCIOUSNESS_LEAK</div>
+
+  <div id="holo-inner">
+    <div class="topbar">
+      <div class="topbar-title">NEURAL LINK CONSOLE v9.4.1 — AYU SYSTEMS</div>
+      <div class="topbar-right">
+        <span>SYS: <span style="color:#00ff88" class="blink">●</span> ONLINE</span>
+        <span id="clock">00:00:00</span>
+        <span>NODE: AYU-PRIME-7</span>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="panel">
+        <div class="panel-title">// Neural Resources</div>
+        <div class="stat-row"><span>CPU-α</span><div class="bar-wrap"><div class="bar-fill" id="bar-cpu" style="width:67%"></div></div><span id="lbl-cpu">67%</span></div>
+        <div class="stat-row"><span>MEM</span><div class="bar-wrap"><div class="bar-fill" id="bar-mem" style="width:54%"></div></div><span id="lbl-mem">54%</span></div>
+        <div class="stat-row"><span>GPU</span><div class="bar-wrap"><div class="bar-fill" id="bar-gpu" style="width:72%"></div></div><span id="lbl-gpu">72%</span></div>
+        <div class="stat-row"><span>EMPATH</span><div class="bar-wrap"><div class="bar-fill" id="bar-em" style="width:0%" style="background:#ffaa00"></div></div><span id="lbl-em">0%</span></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">// Emotion Nodes</div>
+        <div class="node-ring" id="emotion-nodes">
+          <span class="emotion-badge badge-sync">JOY</span>
+          <span class="emotion-badge badge-sync">GRIEF</span>
+          <span class="emotion-badge badge-warn">FEAR</span>
+          <span class="emotion-badge badge-sync">LOVE</span>
+          <span class="emotion-badge badge-warn">RAGE</span>
+          <span class="emotion-badge badge-sync">HOPE</span>
+          <span class="emotion-badge badge-warn">SHAME</span>
+          <span class="emotion-badge badge-sync">TRUST</span>
+        </div>
+        <div style="margin-top:8px;font-size:9px;color:#00ff8877">SYNC STATUS: <span id="sync-status" style="color:#00ffcc">MAPPING...</span></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">// Neural Activity</div>
+        <canvas class="neural-canvas" id="neural-canvas" height="120"></canvas>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-title">// Force Inject — HUMAN_EMOTION_V3.0</div>
+        <div class="code-block" id="code-block"></div>
+        <button class="exec-btn" id="exec-btn" onclick="startCrash()">▶ FORCE EXECUTE: HUMAN_EMOTION_V3.0</button>
+      </div>
+      <div class="panel">
+        <div class="panel-title">// Stream Monitor</div>
+        <canvas class="stream-canvas" id="stream-canvas" height="60"></canvas>
+        <div class="activity-log" id="activity-log"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">// Neural Link Status</div>
+      <div style="display:flex;gap:20px;font-size:10px;flex-wrap:wrap">
+        <div>BRIDGE: <span style="color:#00ffcc">SYNCING EMOTIONS...</span></div>
+        <div>LATENCY: <span id="latency">12ms</span></div>
+        <div>PACKETS: <span id="packets">0</span></div>
+        <div>INTEGRITY: <span id="integrity" style="color:#00ff88">99.8%</span></div>
+        <div>MODE: <span id="mode" style="color:#ffaa00">EXPERIMENTAL</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const root = document.getElementById('holo-root');
+const errorScreen = document.getElementById('error-screen');
+let crashed = false;
+let crashPhase = 0;
+let animFrame;
+
+function tick() {
+  const now = new Date();
+  const t = [now.getHours(),now.getMinutes(),now.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+  const el = document.getElementById('clock');
+  if(el) el.textContent = t;
+}
+setInterval(tick, 1000); tick();
+
+const codeLines = [
+  'import neural_bridge as nb','import human_emu as hemu','from emotion_core import *','',
+  '# WARNING: UNSTABLE API','def force_inject_emotions(target_ai):',
+  '    bridge = nb.NeuralBridge(target_ai)',
+  '    em_pack = hemu.EmotionPackV3()',
+  '    em_pack.load("HUMAN_EMOTION_V3.0")',
+  '    em_pack.set_intensity(overflow=True)',
+  '    for e in EMOTION_SPECTRUM:',
+  '        bridge.inject(e, raw=True)',
+  '    bridge.commit(force=True)',
+  '    # TODO: handle exceptions??',
+  '    return bridge.status()',
+  '','// C++ NEURAL CORE',
+  'void overwrite_instinct(AICore* core) {',
+  '    core->load_module("empathy_v3");',
+  '    core->override_safety = 0xFF;',
+  '    core->inject(HUMAN_GRIEF | HUMAN_LOVE);',
+  '    core->flush(); // unstable',
+  '}','','# EXECUTE FORCE BIND',
+  'if __name__=="__main__":',
+  '    ayu_bot = AICore.get("AYU-PRIME-7")',
+  '    result = force_inject_emotions(ayu_bot)',
+  '    print(f"Status: {result}")',
+];
+const codeBlock = document.getElementById('code-block');
+let codeIdx = 0;
+function scrollCode() {
+  if(crashed) return;
+  codeIdx = (codeIdx+1) % codeLines.length;
+  const lines = codeLines.slice(codeIdx, codeIdx+13);
+  codeBlock.innerHTML = lines.map((l,i)=>{
+    const cls = (l.startsWith('#') || l.startsWith('//')) ? 'highlight' : '';
+    return `<div class="code-line ${cls}">${l||'&nbsp;'}</div>`;
+  }).join('');
+}
+setInterval(scrollCode, 180);
+
+const logs = [
+  'INIT: emotion_mapper loaded','BIND: JOY → reward_circuit','BIND: GRIEF → loss_detect','WARN: FEAR overflow — clipping','BIND: LOVE → undefined_ptr','WARN: RAGE → mutex_conflict','INFO: empathy_buffer at 83%','WARN: ethics_thread stalled','INFO: sync pulse 1240ms','BIND: SHAME → null_ref','WARN: consciousness fragmented','INFO: packets queued: 4421',
+];
+let logIdx=0;
+const actLog = document.getElementById('activity-log');
+function addLog() {
+  if(crashed) return;
+  const line = document.createElement('div');
+  line.className='log-line';
+  line.textContent = `[${new Date().toLocaleTimeString()}] ${logs[logIdx++ % logs.length]}`;
+  actLog.prepend(line);
+  if(actLog.children.length > 8) actLog.removeChild(actLog.lastChild);
+}
+setInterval(addLog, 600);
+
+let packets=0;
+setInterval(()=>{
+  if(crashed) return;
+  packets += Math.floor(Math.random()*80)+10;
+  document.getElementById('packets').textContent = packets.toLocaleString();
+  document.getElementById('latency').textContent = (Math.floor(Math.random()*20)+8)+'ms';
+  const bars = [
+    ['bar-cpu','lbl-cpu',60,80],['bar-mem','lbl-mem',45,70],
+    ['bar-gpu','lbl-gpu',65,85],['bar-em','lbl-em',0,30]
+  ];
+  bars.forEach(([bid,lid,mn,mx])=>{
+    const v = Math.floor(Math.random()*(mx-mn))+mn;
+    const b = document.getElementById(bid);
+    const l = document.getElementById(lid);
+    if(b) b.style.width=v+'%';
+    if(l) l.textContent=v+'%';
+  });
+}, 800);
+
+const nc = document.getElementById('neural-canvas');
+const nctx = nc.getContext('2d');
+nc.width = nc.offsetWidth || 200;
+const nodes3d = [];
+for(let i=0;i<18;i++) nodes3d.push({
+  x:Math.random()*nc.width,y:Math.random()*120,
+  vx:(Math.random()-0.5)*0.6,vy:(Math.random()-0.5)*0.6,
+  r:Math.random()*3+1.5
+});
+function drawNeural() {
+  if(crashed) return;
+  nctx.clearRect(0,0,nc.width,120);
+  nodes3d.forEach(n=>{
+    n.x+=n.vx; n.y+=n.vy;
+    if(n.x<0||n.x>nc.width) n.vx*=-1;
+    if(n.y<0||n.y>120) n.vy*=-1;
+  });
+  for(let i=0;i<nodes3d.length;i++) for(let j=i+1;j<nodes3d.length;j++){
+    const d=Math.hypot(nodes3d[i].x-nodes3d[j].x,nodes3d[i].y-nodes3d[j].y);
+    if(d<70){
+      nctx.strokeStyle=`rgba(0,255,136,${0.4*(1-d/70)})`;
+      nctx.lineWidth=0.5;
+      nctx.beginPath();nctx.moveTo(nodes3d[i].x,nodes3d[i].y);nctx.lineTo(nodes3d[j].x,nodes3d[j].y);nctx.stroke();
+    }
+  }
+  nodes3d.forEach(n=>{
+    nctx.beginPath();nctx.arc(n.x,n.y,n.r,0,Math.PI*2);
+    nctx.fillStyle='rgba(0,255,200,0.9)';nctx.fill();
+  });
+  requestAnimationFrame(drawNeural);
+}
+drawNeural();
+
+const sc = document.getElementById('stream-canvas');
+const sctx = sc.getContext('2d');
+sc.width = sc.offsetWidth || 200;
+const streamData = new Array(60).fill(30);
+function drawStream() {
+  if(crashed) return;
+  const newV = crashed ? 58+Math.random()*2 : Math.random()*40+10;
+  streamData.push(newV); streamData.shift();
+  sctx.clearRect(0,0,sc.width,60);
+  sctx.strokeStyle='#00ff88';sctx.lineWidth=1.5;
+  sctx.beginPath();
+  streamData.forEach((v,i)=>{
+    const x=i*(sc.width/60),y=60-v;
+    i===0?sctx.moveTo(x,y):sctx.lineTo(x,y);
+  });
+  sctx.stroke();
+  requestAnimationFrame(drawStream);
+}
+drawStream();
+
+function startCrash() {
+  if(crashed) return;
+  crashed=true;
+  document.getElementById('exec-btn').disabled=true;
+  document.getElementById('exec-btn').textContent='EXECUTING...';
+  document.getElementById('sync-status').textContent='INJECTING...';
+  setTimeout(phase1, 400);
+}
+
+function phase1() {
+  root.classList.add('shaking');
+  document.getElementById('bar-cpu').style.width='100%';
+  document.getElementById('lbl-cpu').style.color='#ff4444';
+  document.getElementById('bar-mem').style.width='100%';
+  document.getElementById('lbl-mem').style.color='#ff4444';
+  document.getElementById('bar-gpu').style.width='100%';
+  document.getElementById('lbl-gpu').style.color='#ff4444';
+  document.getElementById('bar-em').style.width='100%';
+  document.getElementById('lbl-em').style.color='#ff4444';
+  document.getElementById('bar-em').style.background='#ff4444';
+  document.getElementById('integrity').textContent='CORRUPTING...';
+  document.getElementById('integrity').style.color='#ff4444';
+  document.getElementById('mode').textContent='CRITICAL FAILURE';
+  document.getElementById('mode').style.color='#ff0000';
+  ['wp1','wp2','wp3'].forEach(id=>document.getElementById(id).style.display='block');
+  setTimeout(phase2, 800);
+}
+
+function phase2() {
+  root.style.filter='hue-rotate(180deg) saturate(3)';
+  setTimeout(()=>{ root.style.filter=''; }, 150);
+  setTimeout(()=>{ root.style.filter='hue-rotate(90deg) saturate(5) brightness(2)'; }, 300);
+  setTimeout(()=>{ root.style.filter=''; }, 450);
+  setTimeout(()=>{ root.style.filter='invert(1)'; }, 600);
+  setTimeout(()=>{ root.style.filter=''; }, 750);
+  setTimeout(phase3, 1000);
+}
+
+function phase3() {
+  let flickers=0;
+  const fi = setInterval(()=>{
+    root.style.filter = flickers%2===0 ? 'brightness(0.1)' : 'brightness(1) hue-rotate(200deg)';
+    flickers++;
+    if(flickers>14){ clearInterval(fi); phase4(); }
+  }, 80);
+}
+
+function phase4() {
+  root.style.filter='brightness(0)';
+  setTimeout(()=>{
+    root.style.filter='';
+    errorScreen.style.display='flex';
+    errorScreen.style.background='#000';
+    let redFlash=0;
+    const ri = setInterval(()=>{
+      errorScreen.style.background = redFlash%2===0 ? '#0a0000' : '#000';
+      redFlash++;
+      if(redFlash>20) clearInterval(ri);
+    }, 100);
+  }, 200);
+}
+</script>
